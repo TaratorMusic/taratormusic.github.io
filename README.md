@@ -12,7 +12,7 @@ Copy selected songs and playlists over home Wi-Fi, then play from phone storage.
 
 Paths are relative for repository Pages hosting. Opening `index.html` as a file does not support service workers. Retain the app origin and repository path to retain browser storage.
 
-The icons (`play`, `pause`, `previous`, `next`, `queue`, `settings`, `refresh`) are copies of the desktop app's `assets/*.svg`, kept beside `index.html` because this host serves its own files. The desktop's local development server serves this folder directly.
+The site root keeps `index.html`, `manifest.webmanifest`, `sw.js`, and `.nojekyll`; the manifest scope and service worker are relative to it, and the desktop's local server looks for `index.html` straight in the folder it is given. Styles live in `css/`, scripts in `js/`, and images in `icons/`. The icons (`play`, `pause`, `previous`, `next`, `queue`, `settings`, `refresh`) are copies of the desktop app's `assets/*.svg`, because each host serves its own files. The desktop's local development server serves this folder directly.
 
 Connection now guides setup in three steps. Copy the webapp address from step 1 into the desktop's Webapp address field. Copy the desktop's Desktop address into step 2. Select your device for certificate instructions, then press Check connection. A successful check confirms the browser can reach the sync server without spending a pairing attempt. Step 3 accepts a six-digit code with or without spaces and shows separate guidance for expired codes, rate limits, and device limits. Network failures list certificate, Wi-Fi, and webapp-address checks because browsers do not expose their exact cause to the page.
 

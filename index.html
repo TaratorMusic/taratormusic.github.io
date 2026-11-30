@@ -5,20 +5,20 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<meta name="theme-color" content="#00001a" />
 		<title>TaratorMusic Mobile</title>
-		<link rel="stylesheet" href="./style.css" />
+		<link rel="stylesheet" href="./css/style.css" />
 		<link rel="manifest" href="./manifest.webmanifest" />
-		<link rel="apple-touch-icon" href="./icon-192.png" />
-		<link rel="icon" href="./favicon.png" type="image/png" />
+		<link rel="apple-touch-icon" href="./icons/icon-192.png" />
+		<link rel="icon" href="./icons/favicon.png" type="image/png" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<script src="./storage.js" defer></script>
-		<script src="./transfer.js" defer></script>
-		<script src="./player.js" defer></script>
-		<script src="./app.js" defer></script>
+		<script src="./js/storage.js" defer></script>
+		<script src="./js/transfer.js" defer></script>
+		<script src="./js/player.js" defer></script>
+		<script src="./js/app.js" defer></script>
 	</head>
 	<body>
 		<header class="app-header">
 			<a class="brand" href="#home" aria-label="TaratorMusic home">
-				<img src="./icon-512.png" alt="" width="38" height="38" />
+				<img src="./icons/icon-512.png" alt="" width="38" height="38" />
 				<span>
 					TaratorMusic
 					<small>OFFLINE PLAYER</small>
@@ -31,11 +31,11 @@
 				<div class="page-heading">
 					<h1>Main Menu</h1>
 					<button id="homePlayAll" class="icon-button large-play" aria-label="Play all saved songs" title="Play all">
-						<img src="./play.svg" alt="" />
+						<img src="./icons/play.svg" alt="" />
 					</button>
 				</div>
 				<div id="homeEmpty" class="empty-state home-empty">
-					<img src="./icon-512.png" alt="TaratorMusic logo" />
+					<img src="./icons/icon-512.png" alt="TaratorMusic logo" />
 					<h2>TaratorMusic</h2>
 					<p>Save your desktop songs and playlists, then listen anywhere.</p>
 					<button data-open-page="connection" class="primary-button">Connect your desktop</button>
@@ -68,7 +68,7 @@
 				<div class="page-heading">
 					<h1>My Music</h1>
 					<button id="libraryPlayAll" class="icon-button large-play" aria-label="Play these songs" title="Play these songs">
-						<img src="./play.svg" alt="" />
+						<img src="./icons/play.svg" alt="" />
 					</button>
 				</div>
 				<div class="library-toolbar">
@@ -202,7 +202,7 @@
 				<section class="setting-card" aria-labelledby="selectTitle">
 					<h2 id="selectTitle">Choose music to download</h2>
 					<button id="compareDesktop" class="primary-button">
-						<img src="./refresh.svg" alt="" />
+						<img src="./icons/refresh.svg" alt="" />
 						Connect and compare
 					</button>
 					<p>Use the desktop address above. Selections stay on this phone.</p>
@@ -293,7 +293,7 @@
 		</main>
 		<footer id="player" aria-label="Music player">
 			<div class="player-track">
-				<img id="nowArtwork" src="./icon-512.png" alt="Current artwork" width="44" height="44" />
+				<img id="nowArtwork" src="./icons/icon-512.png" alt="Current artwork" width="44" height="44" />
 				<div class="player-track-text">
 					<p id="nowPlaying">Choose a saved song</p>
 					<p id="nowArtist">TaratorMusic</p>
@@ -305,13 +305,13 @@
 						</svg>
 					</button>
 					<button id="previousTrack" class="icon-button" aria-label="Previous track" title="Previous track">
-						<img src="./previous.svg" alt="" />
+						<img src="./icons/previous.svg" alt="" />
 					</button>
 					<button id="togglePlayback" class="icon-button main-play" aria-label="Play" title="Play">
-						<img id="playbackIcon" src="./play.svg" alt="" />
+						<img id="playbackIcon" src="./icons/play.svg" alt="" />
 					</button>
 					<button id="nextTrack" class="icon-button" aria-label="Next track" title="Next track">
-						<img src="./next.svg" alt="" />
+						<img src="./icons/next.svg" alt="" />
 					</button>
 				</div>
 			</div>
@@ -330,15 +330,15 @@
 				<span>Main Menu</span>
 			</button>
 			<button id="tab-music" role="tab" aria-controls="page-music" aria-selected="false" tabindex="-1" data-page="music">
-				<img src="./queue.svg" alt="" />
+				<img src="./icons/queue.svg" alt="" />
 				<span>My Music</span>
 			</button>
 			<button id="tab-connection" role="tab" aria-controls="page-connection" aria-selected="false" tabindex="-1" data-page="connection">
-				<img src="./refresh.svg" alt="" />
+				<img src="./icons/refresh.svg" alt="" />
 				<span>Connection</span>
 			</button>
 			<button id="tab-settings" role="tab" aria-controls="page-settings" aria-selected="false" tabindex="-1" data-page="settings">
-				<img src="./settings.svg" alt="" />
+				<img src="./icons/settings.svg" alt="" />
 				<span>Settings</span>
 			</button>
 		</nav>

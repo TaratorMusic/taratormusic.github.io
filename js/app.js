@@ -548,7 +548,7 @@ function phoneLibrarySongs() {
 
 function phoneArtwork(id, className) {
 	const img = document.createElement("img");
-	img.src = "./icon-512.png";
+	img.src = "./icons/icon-512.png";
 	img.alt = "";
 	img.className = className;
 	if (id && phoneState.saved.get(id)?.artworkVersion) {
@@ -564,7 +564,7 @@ function phoneIconButton(label, action) {
 	button.setAttribute("aria-label", label);
 	button.title = label;
 	const icon = document.createElement("img");
-	icon.src = "./play.svg";
+	icon.src = "./icons/play.svg";
 	icon.alt = "";
 	button.append(icon);
 	button.addEventListener("click", phoneAction(action));
@@ -731,7 +731,7 @@ function phoneRenderPlayback() {
 	for (const row of document.querySelectorAll(".song-row[data-song-id]")) row.classList.toggle("playing", row.dataset.songId == phonePlayer.currentId);
 	for (const button of document.querySelectorAll("[data-play-id]")) {
 		const playing = button.dataset.playId == phonePlayer.currentId && phonePlayer.playing;
-		button.querySelector("img").src = playing ? "./pause.svg" : "./play.svg";
+		button.querySelector("img").src = playing ? "./icons/pause.svg" : "./icons/play.svg";
 		const label = (playing ? "Pause " : "Play ") + button.dataset.title;
 		button.setAttribute("aria-label", label);
 		button.title = label;

@@ -30,7 +30,7 @@ const phonePlayer = (() => {
 		const button = document.getElementById("togglePlayback");
 		button.setAttribute("aria-label", playing ? "Pause" : "Play");
 		button.title = playing ? "Pause" : "Play";
-		document.getElementById("playbackIcon").src = playing ? "./pause.svg" : "./play.svg";
+		document.getElementById("playbackIcon").src = playing ? "./icons/pause.svg" : "./icons/play.svg";
 		const playable = library.filter(supported).length;
 		button.disabled = !playable;
 		document.getElementById("previousTrack").disabled = playable < 2;
@@ -102,9 +102,9 @@ const phonePlayer = (() => {
 		document.getElementById("nowPlaying").textContent = song.title;
 		document.getElementById("nowArtist").textContent = song.artist || "Unknown artist";
 		const cover = document.getElementById("nowArtwork");
-		cover.src = artworkURL || "./icon-512.png";
+		cover.src = artworkURL || "./icons/icon-512.png";
 		if (navigator.mediaSession && window.MediaMetadata) {
-			navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, artist: song.artist, album: song.album, artwork: [{ src: artworkURL || new URL("./icon-512.png", location.href).href, type: artworkURL ? artwork.blob.type : "image/png" }] });
+			navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, artist: song.artist, album: song.album, artwork: [{ src: artworkURL || new URL("./icons/icon-512.png", location.href).href, type: artworkURL ? artwork.blob.type : "image/png" }] });
 		}
 		try { await audio.play(); } catch (error) { if (sequence == loading) throw error; }
 		if (sequence == loading) updatePosition();
@@ -261,7 +261,7 @@ const phonePlayer = (() => {
 			audioURL = artworkURL = currentId = null;
 			document.getElementById("nowPlaying").textContent = "Choose a saved song";
 			document.getElementById("nowArtist").textContent = "TaratorMusic";
-			document.getElementById("nowArtwork").src = "./icon-512.png";
+			document.getElementById("nowArtwork").src = "./icons/icon-512.png";
 			if (navigator.mediaSession) navigator.mediaSession.metadata = null;
 		}
 		if (changed) resetShuffle();
