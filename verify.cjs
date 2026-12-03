@@ -24,7 +24,7 @@ function makeBrowserFixtures() {
 async function setupBrowserChecks() {
 	const { check } = makeBrowserFixtures();
 	const originalFetch = window.fetch;
-	const device = document.getElementById("setupDevice").value;
+	document.getElementById("server").value = "https://192.168.1.20:8443";
 	const calls = [];
 	let scenario = "expired";
 	window.fetch = async (url, options) => {
@@ -51,20 +51,19 @@ async function setupBrowserChecks() {
 		check(!document.getElementById("setupHelp").hidden && document.getElementById("setupFixes").children.length > 0 && !document.getElementById("pairSubmit").disabled, "Network failure did not provide fixes or allow retry");
 		scenario = "preview";
 		check(!await phoneCheckConnection() && document.getElementById("setupFeedbackTitle").textContent.includes("not responding as the sync server"), "A static preview server passed the connection check");
-		document.getElementById("server").value = location.origin.replace("http:", "https:");
-		check(!await phoneCheckConnection() && document.getElementById("setupFeedbackText").textContent.includes("Keep http://"), "Incorrect HTTPS for local PC testing was not explained");
-		document.getElementById("setupDevice").value = "windows";
-		phoneSetupDevice();
-		check(document.getElementById("phoneInstructions").textContent.includes("Current User"), "Windows received phone certificate instructions");
+		document.getElementById("server").value = "http://192.168.1.20:8443";
+		let insecure = false;
+		try { phoneAddress(); } catch (_) { insecure = true; }
+		check(insecure, "A plain HTTP desktop address was accepted");
+		document.getElementById("server").value = "https://192.168.1.20:8443";
+		check(phoneAddress() == "https://192.168.1.20:8443", "HTTPS desktop addresses stopped working");
 		return { preflight: true, actionableErrors: 5, formattedCodes: true };
 	} finally {
 		window.fetch = originalFetch;
-		document.getElementById("server").value = location.origin;
+		document.getElementById("server").value = "https://192.168.1.20:8443";
 		document.getElementById("server").removeAttribute("aria-invalid");
 		document.getElementById("pairCode").value = "";
 		document.getElementById("pairCode").removeAttribute("aria-invalid");
-		document.getElementById("setupDevice").value = device;
-		phoneSetupDevice();
 		document.getElementById("setupFeedback").hidden = true;
 	}
 }
@@ -72,7 +71,10 @@ async function setupBrowserChecks() {
 async function firstBrowserChecks() {
 	const { bytes, song, check } = makeBrowserFixtures();
 	await phoneDB.open();
-	check(phoneAddress() == location.origin && document.getElementById("setupLink").hidden, "Local testing did not use its own origin without certificate setup");
+	document.getElementById("server").value = "https://taratormusic.github.io/#connect?server=" + encodeURIComponent("https://192.168.1.20:8443") + "&code=123456";
+	document.getElementById("server").dispatchEvent(new Event("input"));
+	check(phoneAddress() == "https://192.168.1.20:8443" && document.getElementById("pairCode").value == "123456", "A pairing link did not fill in the address and code");
+	check(document.getElementById("setupLink").href == "https://192.168.1.20:8443/setup" && !document.getElementById("setupLink").hidden, "The certificate setup link is not on the desktop address");
 	for (const address of ["http://192.168.1.20:8080", "http://127.0.0.1:1", location.origin + "/other", "http://user:password@" + location.host]) {
 		document.getElementById("server").value = address;
 		let rejected = false;
@@ -81,7 +83,6 @@ async function firstBrowserChecks() {
 	}
 	document.getElementById("server").value = "https://192.168.1.20:8443";
 	check(phoneAddress() == "https://192.168.1.20:8443", "HTTPS desktop addresses stopped working");
-	document.getElementById("server").value = location.origin;
 	if (navigator.locks) {
 		await navigator.locks.request("tarator-phone-sync", async () => {
 			let prepared = false, rejected = false;

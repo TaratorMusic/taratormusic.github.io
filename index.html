@@ -130,49 +130,24 @@
 				</section>
 				<section class="setting-card" aria-labelledby="pairTitle">
 					<h2 id="pairTitle">Connect your desktop</h2>
-					<p id="setupMode"></p>
+					<p>On your computer, open TaratorMusic, go to <strong>Settings &gt; Phone sync</strong>, turn sharing on, then copy the pairing link. It carries the desktop address and a one-time code. Keep the desktop app open.</p>
 					<form id="pairForm" novalidate>
 						<div class="setup-step">
 							<span class="setup-number" aria-hidden="true">1</span>
 							<div class="setup-step-content">
-								<h3>Start sharing on your desktop</h3>
-								<ol>
-									<li>On your computer, open TaratorMusic and go to <strong>Settings &gt; Phone sync</strong>.</li>
-									<li>Turn sharing off if it is already on.</li>
-									<li>Copy the webapp address below into the desktop's <strong>Webapp address</strong> box.</li>
-									<li>Turn sharing on. Keep the desktop app open.</li>
-								</ol>
-								<div class="setup-address">
-									<code id="setupAppUrl"></code>
-									<button id="copyAppAddress" type="button">Copy webapp address</button>
-								</div>
-								<p id="setupDesktopHint"></p>
+								<h3>First time only: trust your computer</h3>
+								<p>Your computer uses its own certificate to keep song transfers private. Open its setup page on this device, install the certificate, and trust it. You usually only need to do this once per device.</p>
+								<p><a id="setupLink" hidden target="_blank" rel="noopener noreferrer">Open certificate setup</a></p>
+								<p>Compare the fingerprint on that page with the one in desktop Phone sync. They must match.</p>
 							</div>
 						</div>
 						<div class="setup-step">
 							<span class="setup-number" aria-hidden="true">2</span>
 							<div class="setup-step-content">
-								<h3>On this device: connect to your computer</h3>
-								<label id="serverLabel" for="server">Desktop HTTPS address</label>
+								<h3>On this device: paste the pairing link</h3>
+								<label for="server">Pairing link or desktop address</label>
 								<input id="server" type="url" placeholder="https://192.168.1.20:8443" aria-describedby="serverHelp" required />
-								<p id="serverHelp">On the computer, copy <strong>Desktop address</strong> from Phone sync. Paste the whole address here, including <strong>https://</strong> and <strong>:8443</strong>. The faded example above is only a sample.</p>
-								<div id="certificateSetup">
-									<h3>First time only: trust your computer</h3>
-									<p>Your computer uses a certificate to keep song transfers private. Install it on the device you are using right now. You usually only need to do this once.</p>
-									<label for="setupDevice">Which device are you using right now?</label>
-									<select id="setupDevice">
-										<option value="windows">Windows PC</option>
-										<option value="mac">Mac</option>
-										<option value="iphone">iPhone / iPad</option>
-										<option value="android">Android</option>
-										<option value="other">Other device</option>
-									</select>
-									<p><a id="setupLink" hidden target="_blank" rel="noopener noreferrer">Open your computer's certificate page</a></p>
-									<p id="certificateInstructions">Before downloading, compare the fingerprint (the long code) on that page with the one in desktop Phone sync. They must match.</p>
-									<ol id="phoneInstructions"></ol>
-									<p>Already installed and trusted this computer's certificate? Go straight to <strong>Check connection</strong>.</p>
-									<p><a id="deviceHelpLink" hidden target="_blank" rel="noopener noreferrer">More help for this device</a></p>
-								</div>
+								<p id="serverHelp">Paste the pairing link from the desktop. It fills in the address and the six-digit code below. You can also type the desktop address shown in Phone sync, including <strong>https://</strong> and <strong>:8443</strong>.</p>
 								<button id="checkDesktop" type="button">Check connection</button>
 								<p>When you see <strong>Desktop connection is ready</strong>, continue to step 3.</p>
 							</div>
@@ -180,10 +155,10 @@
 						<div class="setup-step">
 							<span class="setup-number" aria-hidden="true">3</span>
 							<div class="setup-step-content">
-								<h3>On this device: enter the pairing code</h3>
+								<h3>On this device: pair</h3>
 								<label for="pairCode">Pairing code</label>
 								<input id="pairCode" inputmode="numeric" pattern="[0-9 ]{6,12}" maxlength="12" autocomplete="off" placeholder="123 456" aria-describedby="pairCodeHelp" required />
-								<p id="pairCodeHelp">Find the six-digit code in desktop <strong>Settings &gt; Phone sync</strong>. Enter it here and press <strong>Pair phone</strong>. If it expired, press <strong>New pairing code</strong> on the desktop.</p>
+								<p id="pairCodeHelp">The six-digit code is inside the pairing link, or in desktop <strong>Settings &gt; Phone sync</strong>. If it expired, copy a new pairing link from the desktop.</p>
 								<button id="pairSubmit" type="submit" class="primary-button">Pair phone</button>
 								<button id="testConnection" type="button">Transfer test file</button>
 								<p>After pairing, press <strong>Transfer test file</strong>. When the test succeeds, press <strong>Connect and compare</strong> below, select music, then press <strong>Copy additions and updates</strong>. Find your downloaded songs in <strong>My Music</strong>.</p>
@@ -205,7 +180,7 @@
 						<img src="./icons/refresh.svg" alt="" />
 						Connect and compare
 					</button>
-					<p>Use the desktop address above. Selections stay on this phone.</p>
+					<p>Keep the desktop app open. Selections stay on this phone.</p>
 					<label class="song-row">
 						<input id="selectAllSongs" type="checkbox" aria-describedby="selectAllHelp" disabled />
 						<span>

@@ -1,7 +1,5 @@
 "use strict";
 
-const phoneLocalDev = location.protocol == "http:" && location.hostname == "127.0.0.1";
-const phoneAppURL = new URL("./", location.href).href;
 let phoneSetupPending = false;
 const phoneState = { connection: null, catalog: { songs: [], playlists: [] }, selection: { songs: [], playlists: [] }, saved: new Map(), jobs: new Map(), compared: false, transferTotal: 0, recentPlaylists: [], recentSongs: [], songPlaylists: new Map(), library: { sort: "name", view: "songs", playlist: "" }, theme: "green" };
 try { phoneState.connection = JSON.parse(localStorage.getItem("taratorConnection") || "null"); } catch (_) {}
@@ -24,16 +22,25 @@ function phoneSetPage(page) {
 	window.scrollTo(0, 0);
 }
 
-function phoneAddress() {
+function phonePairingLink(value) {
 	let url;
-	try { url = new URL(phoneElement("server").value.trim()); } catch (_) { throw new Error("Paste the Desktop address from TaratorMusic Settings > Phone sync, including http:// or https://."); }
+	try { url = new URL(value.trim()); } catch (_) { return null; }
+	if (!url.hash.startsWith("#connect")) return null;
+	const params = new URLSearchParams(url.hash.replace(/^#connect\??/, ""));
+	const server = params.get("server");
+	return server ? { server, code: params.get("code") || "" } : null;
+}
+
+function phoneAddress() {
+	const value = phoneElement("server").value.trim();
+	const link = phonePairingLink(value);
+	let url;
+	try { url = new URL(link ? link.server : value); } catch (_) { throw new Error("Paste the pairing link from TaratorMusic Settings > Phone sync, or the Desktop address shown there."); }
 	const parts = url.hostname.split(".").map(Number);
 	const privateIP = parts.length == 4 && parts.every(part => Number.isInteger(part) && part >= 0 && part <= 255) &&
-		(parts[0] == 10 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) || parts[0] == 127);
-	const localServer = phoneLocalDev && url.origin == location.origin;
-	if (phoneLocalDev && url.protocol == "https:" && url.hostname == location.hostname && url.port == location.port) throw new Error("Local PC testing uses " + location.origin + ". Keep http:// for this address.");
-	if (!privateIP) throw new Error("This is not a desktop connection address. Copy Desktop address from Settings > Phone sync. The webapp address belongs in the desktop's Webapp address field.");
-	if ((url.protocol != "https:" && !localServer) || !privateIP || url.username || url.password || url.search || url.hash || url.pathname != "/") throw new Error(phoneLocalDev ? "For local testing, use " + location.origin + ". For home Wi-Fi, use the desktop's HTTPS address." : "Use the desktop's private IPv4 HTTPS address, including :8443.");
+		(parts[0] == 10 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31));
+	if (!privateIP) throw new Error("This is not a desktop connection address. Copy the pairing link from Settings > Phone sync on the desktop.");
+	if (url.protocol != "https:" || url.username || url.password || url.search || url.hash || url.pathname != "/") throw new Error("Use the desktop's private IPv4 HTTPS address, including :8443.");
 	return url.origin;
 }
 
@@ -63,10 +70,8 @@ function phoneSetupBusy(busy) {
 
 function phoneSetupFailure(error) {
 	if (error.name == "AbortError" || error instanceof TypeError) {
-		const fixes = phoneLocalDev
-			? ["Keep the desktop app open with sharing enabled.", "Set Webapp address on the desktop to " + phoneAppURL + ". Stop any Python preview server using the same port.", "Restart the desktop app after updating it."]
-			: ["Open certificate setup above. Install and trust your desktop's certificate on this device, then restart the browser.", "Keep both devices on the same home Wi-Fi and allow local network access when the browser asks.", "Set Webapp address on the desktop to " + phoneAppURL + ", then turn sharing off and on.", "Refresh addresses on the desktop and copy its current Desktop address here, including :8443."];
-		phoneSetupFeedback("error", error.name == "AbortError" ? "The desktop did not respond in time" : "The browser could not complete the connection", phoneLocalDev ? "Check the local desktop setup below, then try Check connection again." : "The browser cannot tell us whether certificate trust, network access, or the webapp address blocked the request. Check these items, then try Check connection again.", fixes);
+		const fixes = ["Open the certificate setup link above, install and trust your desktop's certificate on this device, then reopen this app.", "Keep both devices on the same home Wi-Fi and allow local network access when the browser asks.", "Copy a new pairing link from the desktop. The address changes when the desktop's network does."];
+		phoneSetupFeedback("error", error.name == "AbortError" ? "The desktop did not respond in time" : "The browser could not complete the connection", "The browser cannot tell us whether certificate trust or network access blocked the request. Check these items, then try Check connection again.", fixes);
 	} else phoneSetupFeedback("error", "Setup needs attention", error.message);
 }
 
@@ -87,7 +92,7 @@ async function phoneCheckConnection() {
 		phoneSetupFeedback("checking", "Checking the desktop connection...", "Allow local network access if your browser asks. This check does not use your pairing code.");
 		const response = await phoneSetupFetch(server, "/api/pair", { method: "OPTIONS" });
 		if (response.status != 204) {
-			phoneSetupFeedback("error", "This address is not responding as the sync server", "Copy Desktop address from the desktop's Phone sync settings. The certificate setup address (:8444) and a Python preview server cannot pair devices.");
+			phoneSetupFeedback("error", "This address is not responding as the sync server", "Copy the pairing link from the desktop's Phone sync settings. The certificate setup page and a static preview server cannot pair devices.");
 			return false;
 		}
 		phoneSetupFeedback("success", "Desktop connection is ready", "This browser can reach the sync server. Enter the current six-digit code below to pair.");
@@ -177,41 +182,10 @@ async function phoneTest() {
 	} finally { phoneSetupBusy(false); }
 }
 
-function phoneSetupDevice() {
-	const device = phoneElement("setupDevice").value;
-	let instructions = ["Open your computer's certificate page using the button above.", "Download the certificate after checking the fingerprint.", "Import it in this device or browser's certificate settings and mark it as trusted.", "Restart the browser, return to this app, and press Check connection."];
-	let help = "";
-	if (device == "iphone") {
-		instructions = ["Open the certificate page above in Safari. Tap Download phone certificate after checking the fingerprint.", "Open iPhone Settings > General > VPN & Device Management. Select the downloaded TaratorMusic profile and tap Install.", "Go to Settings > General > About > Certificate Trust Settings. Turn on Full Trust for TaratorMusic Phone Sync.", "Close and reopen this app, then press Check connection below."];
-		help = "https://support.apple.com/en-us/102390";
-	} else if (device == "android") {
-		instructions = ["Open the certificate page above. Download TaratorMusic.crt after checking the fingerprint.", "Open Android Settings and search for Install a certificate. It is usually under Security > Encryption & credentials; names vary by phone.", "Choose CA certificate and select the downloaded file. Set a screen lock if Android asks.", "Restart Chrome, return to this app, and press Check connection below."];
-		help = "https://support.google.com/pixelphone/answer/2844832";
-	} else if (device == "windows") {
-		instructions = ["Open the certificate page above. Download TaratorMusic.crt after checking the fingerprint.", "Press Windows + R, type certmgr.msc, and press Enter. This opens the Current User certificate manager.", "Open Trusted Root Certification Authorities > Certificates. Right-click Certificates, choose All Tasks > Import, and select the downloaded file. Finish the import in that store.", "Restart your browser, return to this app, and press Check connection below."];
-		help = "https://learn.microsoft.com/en-us/windows-server/identity/ad-cs/inspect-certificates-manage-certificate-stores";
-	} else if (device == "mac") {
-		instructions = ["Open the certificate page above. Download your computer's certificate after checking the fingerprint.", "Open Keychain Access and import the downloaded certificate.", "Open that certificate, expand Trust, and set Secure Sockets Layer (SSL) to Always Trust. Confirm the change if macOS asks.", "Restart your browser, return to this app, and press Check connection below."];
-		help = "https://support.apple.com/guide/keychain-access/kyca11871/mac";
-	}
-	phoneElement("phoneInstructions").replaceChildren(...instructions.map(text => {
-		const step = document.createElement("li");
-		step.textContent = text;
-		return step;
-	}));
-	phoneElement("deviceHelpLink").hidden = !help;
-	if (help) phoneElement("deviceHelpLink").href = help;
-}
-
 function phoneSetupLink() {
-	if (phoneLocalDev) {
-		phoneElement("setupLink").hidden = true;
-		return;
-	}
 	try {
 		const setup = new URL(phoneAddress());
-		setup.protocol = "http:";
-		setup.port = "8444";
+		setup.pathname = "/setup";
 		phoneElement("setupLink").href = setup.href;
 		phoneElement("setupLink").hidden = false;
 	} catch (_) {
@@ -219,38 +193,30 @@ function phoneSetupLink() {
 	}
 }
 
+function phoneReadPairingLink() {
+	const link = phonePairingLink(location.href);
+	if (!link) return false;
+	phoneElement("server").value = link.server;
+	if (/^\d{6}$/.test(link.code)) phoneElement("pairCode").value = link.code;
+	history.replaceState(null, "", location.pathname + "#connection");
+	phoneSetupLink();
+	return true;
+}
+
 phoneElement("pairForm").addEventListener("submit", phonePair);
 phoneElement("checkDesktop").addEventListener("click", phoneCheckConnection);
 phoneElement("testConnection").addEventListener("click", phoneTest);
-phoneElement("setupDevice").addEventListener("change", phoneSetupDevice);
 phoneElement("server").addEventListener("input", () => {
+	const link = phonePairingLink(phoneElement("server").value);
+	if (link && /^\d{6}$/.test(link.code)) phoneElement("pairCode").value = link.code;
 	phoneSetupLink();
 	phoneElement("server").removeAttribute("aria-invalid");
 	phoneElement("setupFeedback").hidden = true;
 });
 phoneElement("pairCode").addEventListener("input", () => phoneElement("pairCode").removeAttribute("aria-invalid"));
-phoneElement("setupAppUrl").textContent = phoneAppURL;
-phoneElement("setupMode").textContent = phoneLocalDev ? "You are testing on the same PC as the desktop app. Follow steps 1 to 3; no certificate installation is needed." : "Keep your computer and this device on the same home Wi-Fi. Follow steps 1 to 3 in order. Install this app before pairing so your downloads are saved in the app you will use.";
-phoneElement("setupDesktopHint").textContent = phoneLocalDev ? "Start the desktop with npm start for local testing. No certificate installation is needed for this address." : "Keep the desktop open and connect both devices to the same home Wi-Fi. The desktop address in step 2 is different from the webapp address above.";
-phoneElement("copyAppAddress").addEventListener("click", async () => {
-	try {
-		await navigator.clipboard.writeText(phoneAppURL);
-		phoneElement("copyAppAddress").textContent = "Copied";
-		setTimeout(() => { phoneElement("copyAppAddress").textContent = "Copy webapp address"; }, 2000);
-	} catch (_) { phoneSetupFeedback("error", "Copy the webapp address manually", "Select and copy the address in step 1, then paste it into Webapp address on the desktop."); }
-});
 if (phoneState.connection) phoneElement("server").value = phoneState.connection.server;
-if (phoneLocalDev) {
-	phoneElement("server").value = location.origin;
-	phoneElement("server").placeholder = location.origin;
-	phoneElement("serverLabel").textContent = "Desktop address on this PC";
-	phoneElement("serverHelp").textContent = "Keep " + location.origin + " here. Local PC testing uses http://, so changing it to https:// will prevent pairing.";
-	phoneElement("certificateSetup").hidden = true;
-}
 phoneSetupLink();
 const isApplePhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform == "MacIntel" && navigator.maxTouchPoints > 1);
-phoneElement("setupDevice").value = isApplePhone ? "iphone" : /Android/.test(navigator.userAgent) ? "android" : /Win/.test(navigator.platform) ? "windows" : /Mac/.test(navigator.platform) ? "mac" : "other";
-phoneSetupDevice();
 phoneSetupBusy(false);
 
 function phoneSize(bytes) {
@@ -915,5 +881,7 @@ phoneElement("installInstructions").textContent = isApplePhone
 	? "Safari: Share > Add to Home Screen. Open the installed app and pair there, then save songs and test airplane mode."
 	: "Chrome: use Install app above or the browser menu > Add to Home screen / Install app. Open the installed app before syncing.";
 
+const phoneLinkLoaded = phoneReadPairingLink();
+if (phoneLinkLoaded) phoneSetupFeedback("success", "Pairing link loaded", "The desktop address and pairing code are filled in. Press Pair phone.");
 phoneSetPage(location.hash.slice(1));
 phoneInitialize().catch(error => phoneMessage("Could not prepare offline storage: " + error.message));

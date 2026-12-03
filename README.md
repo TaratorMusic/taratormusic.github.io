@@ -8,45 +8,43 @@ Copy selected songs and playlists over home Wi-Fi, then play from phone storage.
 2. The desktop app defaults to `https://taratormusic.github.io/` in Settings > Phone sync. Enter a different address only when hosting this folder elsewhere.
 3. Open the Pages HTTPS URL on the phone.
 4. Enable sharing there. It is off by default and remembers your choice. Keep TaratorMusic open while syncing.
-5. Connect both devices to the same private Wi-Fi. Allow the desktop firewall's private-network prompt. TCP 8443 is HTTPS; TCP 8444 supplies certificate setup only. Do not forward these ports on the router. Guest Wi-Fi with client isolation will not work.
+5. Connect both devices to the same private Wi-Fi. Allow the desktop firewall's private-network prompt. TCP 8443 carries HTTPS library transfers and the certificate setup page. Do not forward the port on the router. Guest Wi-Fi with client isolation will not work.
 
 Paths are relative for repository Pages hosting. Opening `index.html` as a file does not support service workers. Retain the app origin and repository path to retain browser storage.
 
-The site root keeps `index.html`, `manifest.webmanifest`, `sw.js`, and `.nojekyll`; the manifest scope and service worker are relative to it, and the desktop's local server looks for `index.html` straight in the folder it is given. Styles live in `css/`, scripts in `js/`, and images in `icons/`. The icons (`play`, `pause`, `previous`, `next`, `queue`, `settings`, `refresh`) are copies of the desktop app's `assets/*.svg`, because each host serves its own files. The desktop's local development server serves this folder directly.
+The site root keeps `index.html`, `manifest.webmanifest`, `sw.js`, and `.nojekyll`; the manifest scope and service worker are relative to it. Styles live in `css/`, scripts in `js/`, and images in `icons/`. The icons (`play`, `pause`, `previous`, `next`, `queue`, `settings`, `refresh`) are copies of the desktop app's `assets/*.svg`, because each host serves its own files.
 
-Connection now guides setup in three steps. Copy the webapp address from step 1 into the desktop's Webapp address field. Copy the desktop's Desktop address into step 2. Select your device for certificate instructions, then press Check connection. A successful check confirms the browser can reach the sync server without spending a pairing attempt. Step 3 accepts a six-digit code with or without spaces and shows separate guidance for expired codes, rate limits, and device limits. Network failures list certificate, Wi-Fi, and webapp-address checks because browsers do not expose their exact cause to the page.
+Connection guides setup in three steps: open the certificate setup link, paste the pairing link, then pair. The pairing link carries the desktop address and a one-time code, so nothing has to be typed on the phone. The connection check runs before pairing and does not spend a pairing attempt. The code accepts spaces and shows separate guidance for expired codes, rate limits, and device limits. Network failures list certificate and Wi-Fi checks because browsers do not expose their exact cause to the page.
 
 ## Manual pairing and transfers on this PC
 
-1. Clone this repository beside the desktop checkout as `taratormusic.github.io`. The desktop serves that folder for local testing and refuses to start with an error naming the missing path when it is absent.
-2. Build the desktop with `npm run gobuild`, then `npm start`. In Settings > Phone sync, turn sharing off if it is already enabled. Press Use local PC testing to fill Webapp address with `http://127.0.0.1:8080/`, then enable sharing.
-3. Open `http://127.0.0.1:8080/` in a browser on the same PC. The desktop serves both the webapp and its API; no Python server or Pages deployment is needed. If port 8080 is occupied, choose another port in the app URL.
-4. Open Connection. Leave the desktop address prefilled with `http://`, press Check connection, then enter the code shown by the desktop and press Pair phone.
-5. Transfer the test file, then Connect and compare. Select songs or playlists, review changes, and press Copy additions and updates.
+1. Build the desktop with `npm run gobuild`, then `npm start`. In Settings > Phone sync, turn sharing on and press Copy link.
+2. Open the desktop address from that link, plus `/setup`, in this PC's browser, for example `https://192.168.1.20:8443/setup`. Install the CA in the OS trust store (Windows certificate manager, macOS Keychain Access) and restart the browser.
+3. Open `https://taratormusic.github.io/` in the same browser. Open Connection and paste the pairing link. The address and code fill in.
+4. Press Check connection, then Pair phone, then Transfer test file.
+5. Connect and compare, select songs or playlists, review changes, and press Copy additions and updates.
 6. Open My Music and play a saved song. To check offline playback, turn sharing off in the desktop app and reload the browser after the app shell is cached.
-
-Local mode is available through `npm start` only. It binds HTTP to `127.0.0.1`, accepts only its own origin, and keeps pairing/token checks. It does not open the LAN HTTPS or certificate-setup ports and needs no certificate installation. Phones still use the HTTPS setup described below. To return to phone syncing, turn sharing off, restore the HTTPS app URL, then enable sharing again.
 
 ## HTTPS and addresses
 
 On first enable, Go's standard crypto packages create an ECDSA CA without OpenSSL. The private key and hashed tokens stay in the writable data directory at `config/offline-sync/state.json`. In packaged builds this is userData, not the install directory. The server opens SQLite with `mode=ro` and `query_only` and never modifies music, playlists, thumbnails, or the library DB. The existing SQLite tool migrates the two settings columns.
 
-The desktop signs a 3-month certificate for its private IPv4 addresses. At every TLS handshake it checks addresses and renews the certificate after an IP change or near expiry. The CA stays the same. After an IP change, refresh the desktop's addresses, copy the new HTTPS address to the phone, and use Connect and compare or Resume / retry. The existing token and CA still work. A DHCP reservation can keep the address steady.
+The desktop signs a 3-month certificate for the single private IPv4 address it finds on the default route, falling back to the first private non-loopback interface when that is unavailable. At every TLS handshake it checks the address and renews the certificate after an IP change or near expiry. The CA stays the same. After an IP change, copy a new pairing link from the desktop; it carries the current address and code. The existing token and CA still work. A DHCP reservation can keep the address steady.
 
 Explicit private IPv4 addresses are the simplest common choice here. Modern Android supports `.local`, as does Apple, but the desktop still needs an mDNS advertiser and multicast may be blocked. This implementation adds neither discovery code nor an mDNS library and does not use IPv6 or public IPs. See [Android mDNS resolution](https://source.android.com/docs/core/ota/modular-system/dns-resolver) and [Apple local-network guidance](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy).
 
 Plain LAN HTTP is not a portable target for an HTTPS Pages app. Chrome can make mixed-content exceptions after network permission; that does not solve Safari. Pairing and all library requests here use trusted HTTPS. CORS allows only the configured Pages **origin**, never `*`. Origins contain scheme and hostname, not repository paths; Pages projects on the same hostname share an origin. Bearer tokens travel in headers, not URLs or cookies.
 
-Only the public CA and instructions are available on HTTP. HTTPS pairing requires the short code; all other APIs require a token. Codes expire after 10 minutes, are single use, and allow five attempts per minute across all devices. Tokens survive app restarts. Forget paired devices revokes them without deleting phone music. Up to 32 pairings are retained; re-pairing consumes another slot. Install only your own desktop's CA, compare its fingerprint, and remove the CA from the phone when no longer using sync.
+The setup page and the public CA are served on the same HTTPS port, before trust exists, so the browser's certificate warning is expected until the CA is installed. They expose no library data or secrets. Pairing requires the short code; all other APIs require a token. Codes expire after 10 minutes, are single use, and allow five attempts per minute across all devices. Tokens survive app restarts. Forget paired devices revokes them without deleting phone music. Up to 32 pairings are retained; re-pairing consumes another slot. Install only your own desktop's CA, compare its fingerprint, and remove the CA from the phone when no longer using sync.
 
 ## Pair an iPhone
 
-1. In Safari, open the desktop's **HTTP setup address**, such as `http://192.168.1.20:8444`. Type `http://` explicitly. If Safari offers HTTPS instead, choose the HTTP setup page. This page has no music or secrets.
+1. In Safari, open the certificate setup link shown in the phone app, such as `https://192.168.1.20:8443/setup`. The first visit warns that the certificate is not trusted; continue to the page. It has no music or secrets.
 2. Compare its CA SHA-256 fingerprint with desktop Settings > Phone sync. Tap Download phone certificate to receive `TaratorMusic.mobileconfig`, containing only the public root certificate.
 3. In Settings > General > VPN & Device Management, install the downloaded TaratorMusic profile. Enter the phone passcode if asked.
 4. In Settings > General > About > Certificate Trust Settings, enable TaratorMusic Phone Sync under Enable Full Trust for Root Certificates. Installing the profile alone is insufficient. See [Apple's trust instructions](https://support.apple.com/en-us/102390).
 5. Return to the Pages app in Safari. Share > Add to Home Screen, then launch from the Home Screen.
-6. Enter the desktop **HTTPS address**, including `:8443`, and its six-digit pairing code. Tap Pair phone. Press New pairing code on the desktop if the code expired or was used.
+6. Return to the app and paste the pairing link from the desktop. The desktop address and six-digit code fill in. Tap Pair phone. Copy a new pairing link if the code expired or was used.
 7. Tap Transfer test file. Require the size and SHA-256 success message before continuing.
 8. Connect and compare, select songs/playlists, review changes, and Copy additions and updates.
 
@@ -56,11 +54,11 @@ If the certificate is untrusted: confirm Full Trust is on, the correct root prof
 
 ## Pair an Android phone
 
-1. Set a screen lock (PIN, pattern, or password). In Chrome, open the desktop's **HTTP setup address**, including `http://` and `:8444`.
+1. Set a screen lock (PIN, pattern, or password). In Chrome, open the certificate setup link shown in the phone app, for example `https://192.168.1.20:8443/setup`. Continue past the certificate warning to the page.
 2. Compare its fingerprint with the desktop and download `TaratorMusic.crt`.
 3. Open Settings > Security & privacy > More security settings > Encryption & credentials > Install a certificate > **CA certificate**. Select the file and confirm with the screen lock. Names vary by manufacturer. Choose CA, not Wi-Fi or VPN/app certificate. The `.crt` contains a PEM-encoded root, without a private key. [Google's certificate instructions](https://support.google.com/pixelphone/answer/2844832) also describe screen-lock requirements.
 4. Restart Chrome. Open the Pages URL, then Install app or Chrome menu > Add to Home screen / Install app. Launch the installed app.
-5. Enter the HTTPS desktop address including `:8443` and the current pairing code. Tap Pair phone.
+5. Paste the pairing link from the desktop; the address and code fill in. Tap Pair phone.
 6. Allow Chrome's Local Network Access prompt. If denied, use site controls / Site settings for the Pages site to allow local network access, then retry. Allow an Android app-level network permission for Chrome if offered. No security flags are needed.
 7. Transfer the test file and require the size/checksum success message before syncing.
 
@@ -110,11 +108,11 @@ Windows Go builds/tests and hidden Chromium checks passed here. The server also 
 
 Record desktop OS, phone model, OS/browser versions, and actual results. Repeat phone checks on iPhone/Safari and Android/Chrome. Repeat desktop checks on Windows, macOS, and Linux when available.
 
-- [ ] Fresh install: sharing is off and ports 8443/8444 are closed. Enable it; verify addresses and firewall handling on a private network.
+- [ ] Fresh install: sharing is off and port 8443 is closed. Enable it; verify the address and firewall handling on a private network.
 - [ ] Install the phone-specific CA. Setup offers a profile on iPhone and CA file on Android; fingerprint matches.
 - [ ] Pair from deployed HTTPS Pages, accept applicable permissions, and transfer/verify the test file. Record which prompts actually appear.
 - [ ] Wrong, expired, and used codes fail. Six rapid bad attempts rate-limit. Unpaired/forgotten devices cannot fetch music. An unrelated origin cannot read responses.
-- [ ] Change desktop DHCP IP, refresh addresses, and reconnect from the paired phone without reinstalling the CA. Test untrusted-certificate recovery separately.
+- [ ] Change desktop DHCP IP, copy a new pairing link, and reconnect from the paired phone without reinstalling the CA. Test untrusted-certificate recovery separately.
 - [ ] Pick a playlist and an individual song. Reopen the installed app; selections remain. Review additions and copy; verify saved status/progress.
 - [ ] Repeat unchanged sync: zero additions/updates, zero audio transfers, and existing tracks still play.
 - [ ] Edit title/artist: one metadata update, 0 MB audio, same song ID, no `/file` or `/info` request. Change artwork and repeat; only small artwork transfers.

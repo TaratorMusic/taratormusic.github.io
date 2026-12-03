@@ -1,6 +1,6 @@
 "use strict";
 
-const PHONE_CACHE = "tarator-phone-v16";
+const PHONE_CACHE = "tarator-phone-v17";
 const PHONE_SHELL = ["./", "./index.html", "./css/style.css", "./js/storage.js", "./js/transfer.js", "./js/player.js", "./js/app.js", "./manifest.webmanifest", "./icons/favicon.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/play.svg", "./icons/pause.svg", "./icons/previous.svg", "./icons/next.svg", "./icons/queue.svg", "./icons/settings.svg", "./icons/refresh.svg"];
 
 self.addEventListener("install", event => {
